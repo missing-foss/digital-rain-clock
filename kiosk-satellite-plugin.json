@@ -2,15 +2,16 @@
   "schemaVersion": 1,
   "id": "digital-rain-clock",
   "name": "Digital Rain Clock",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
-  "minAppVersion": "2026.10.23",
+  "minAppVersion": "2026.11.6",
   "entryClass": "org.missing_foss.digitalrainclock.DigitalRainClockPlugin",
   "description": "A falling-glyph screensaver: columns of katakana and digits rain down a black screen, and the current time forms out of the rain.",
   "author": "missing-foss",
   "license": "Apache-2.0",
   "capabilities": [
+    "host.read",
     "screensaver"
   ],
   "icon": "icon.png",
@@ -93,11 +94,141 @@
       "default": true,
       "group": "Clock",
       "description": "Moves the time by a cell each minute, so it never sits on the same spot for long."
+    },
+    {
+      "key": "nightMode",
+      "type": "boolean",
+      "title": "Night mode",
+      "default": true,
+      "group": "Night",
+      "description": "At night the rain takes the night colour, half as bright and at Calm speed, with the time still clear."
+    },
+    {
+      "key": "nightBy",
+      "type": "select",
+      "title": "Decide by",
+      "default": "Light sensor",
+      "options": [
+        "Light sensor",
+        "Time window"
+      ],
+      "group": "Night",
+      "visibleWhen": {
+        "key": "nightMode",
+        "equals": true
+      },
+      "description": "Until Kiosk Satellite tells plugins it's night: then its own Night mode decides."
+    },
+    {
+      "key": "nightLux",
+      "type": "number",
+      "title": "Dark below",
+      "default": 5,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "lux",
+      "group": "Night",
+      "visibleWhen": {
+        "key": "nightBy",
+        "equals": "Light sensor"
+      },
+      "description": "Night at or below this; day again above it by a quarter."
+    },
+    {
+      "key": "nightFrom",
+      "type": "select",
+      "title": "From",
+      "default": "22:00",
+      "options": [
+        "00:00",
+        "01:00",
+        "02:00",
+        "03:00",
+        "04:00",
+        "05:00",
+        "06:00",
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00",
+        "22:00",
+        "23:00"
+      ],
+      "group": "Night",
+      "visibleWhen": {
+        "key": "nightMode",
+        "equals": true
+      },
+      "description": "Used with Decide by: Time window, or on a tablet without a light sensor."
+    },
+    {
+      "key": "nightTo",
+      "type": "select",
+      "title": "To",
+      "default": "07:00",
+      "options": [
+        "00:00",
+        "01:00",
+        "02:00",
+        "03:00",
+        "04:00",
+        "05:00",
+        "06:00",
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00",
+        "22:00",
+        "23:00"
+      ],
+      "group": "Night",
+      "visibleWhen": {
+        "key": "nightMode",
+        "equals": true
+      }
+    },
+    {
+      "key": "nightColour",
+      "type": "color",
+      "title": "Night: colour",
+      "default": "#822222",
+      "group": "Night",
+      "visibleWhen": {
+        "key": "nightMode",
+        "equals": true
+      },
+      "description": "The rain at night, and the corner widgets and At a Glance."
     }
   ],
   "groups": [
     {
       "title": "Clock"
+    },
+    {
+      "title": "Night"
     }
   ]
 }

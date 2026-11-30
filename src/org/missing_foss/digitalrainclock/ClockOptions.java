@@ -16,8 +16,21 @@ final class ClockOptions {
         return value instanceof String && allowed.contains(value) ? (String) value : options[0];
     }
 
+    /** The rain's colour at night, which the widgets take too. */
+    static String nightColour(Map<String, Object> settings) {
+        Object value = settings.get("nightColour");
+        return value instanceof String && ((String) value).matches("#[a-fA-F0-9]{6}") ? (String) value : "#822222";
+    }
+
     static Map<String, Object> from(Map<String, Object> settings) {
+        return from(settings, false);
+    }
+
+    /** The day settings as they are; at night the page wears the night look (rain.js, look). */
+    static Map<String, Object> from(Map<String, Object> settings, boolean night) {
         Map<String, Object> data = new LinkedHashMap<>();
+        data.put("night", night);
+        data.put("nightColour", nightColour(settings));
         data.put("time", choice(settings.get("time"), "Formed in the rain", "Rain only"));
         String colour = choice(settings.get("colour"), "Green", "Amber", "Ice", "Custom");
         Object custom = settings.get("customColour");

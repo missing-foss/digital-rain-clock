@@ -161,3 +161,72 @@ test('katakana are used only if every one of them draws', () => {
   const blankOne = (ch) => (ch === R.MISSING ? box : ch === ' ' || ch === 'ﾝ' ? blank : `glyph-${ch}`);
   assert.strictEqual(R.kanaDraws(blankOne), false, 'one drawn as nothing');
 });
+
+test('a crafted fragment picks only the fixed colours and speeds: anything else is Green and Normal', () => {
+  assert.deepStrictEqual(R.colourOf({ colour: 'Amber' }), [36, 90]);
+  assert.deepStrictEqual(R.colourOf({ colour: 'Custom', customColour: '#ff0000' }), [0, 100]);
+  for (const options of [{}, { colour: 'Custom', customColour: 'red' }, { colour: 'Custom', customColour: '#ff0000;"<' },
+    { colour: 'Custom', customColour: ['#ff0000'] }, { colour: '<b>' }]) {
+    assert.deepStrictEqual(R.colourOf(options), R.PRESETS.Green, JSON.stringify(options));
+  }
+  assert.strictEqual(R.speedOf({ speed: 'Calm' }), 0.55);
+  assert.strictEqual(R.speedOf({}), 1);
+  for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    assert.deepStrictEqual(R.colourOf({ colour: name }), R.PRESETS.Green, `colour ${name}`);
+    assert.strictEqual(R.speedOf({ speed: name }), 1, `speed ${name}`);
+  }
+});
+
+test('the night look: the night colour, Calm; the day look as set', () => {
+  const day = R.look({ colour: 'Amber', speed: 'Fast', nightColour: '#822222' }, false);
+  assert.deepStrictEqual([day.hue, day.sat], R.PRESETS.Amber);
+  assert.strictEqual(day.dim, 1);
+  assert.strictEqual(day.speed, R.SPEEDS.fast);
+  const night = R.look({ colour: 'Amber', speed: 'Fast', nightColour: '#822222' }, true);
+  assert.deepStrictEqual([night.hue, night.sat], R.colourOf({ colour: 'Custom', customColour: '#822222' }));
+  assert.strictEqual(night.hue, 0, 'red');
+  assert.strictEqual(night.speed, R.SPEEDS.calm);
+  assert.deepStrictEqual([R.look({}, true).hue, R.look({}, true).sat], R.PRESETS.Green, 'no night colour: green, not a crash');
+});
+
+test('the fade runs over three seconds, or not at all with reduced motion', () => {
+  assert.strictEqual(R.fadeProgress(0, false), 0);
+  assert.strictEqual(R.fadeProgress(1500, false), 0.5);
+  assert.strictEqual(R.fadeProgress(3000, false), 1);
+  assert.strictEqual(R.fadeProgress(9000, false), 1);
+  assert.strictEqual(R.fadeProgress(-5, false), 0);
+  assert.strictEqual(R.fadeProgress(0, true), 1);
+});
+
+test("the night rain at half the day rain's luminance, whatever the colours: not a tenth", () => {
+  const mid = (l) => R.luminance(l.hue, l.sat, R.MID_L + l.lift) * l.dim;
+  for (const colour of ['Green', 'Amber', 'Ice']) {
+    for (const nightColour of ['#822222', '#3DDC84', '#FFFFFF', '#000080']) {
+      const o = { colour, nightColour };
+      const day = R.look(o, false), night = R.look(o, true);
+      assert.deepStrictEqual([day.lift, day.dim], [0, 1], 'the day as drawn');
+      const ratio = mid(night) / mid(day);
+      assert.ok(Math.abs(ratio - R.NIGHT_SHARE) < 0.05, `${colour} by day, ${nightColour} at night: ${ratio.toFixed(3)}`);
+      assert.ok(night.lift >= 0 && night.dim > 0 && night.dim <= 1, 'lighter or dimmer, never brighter than drawn');
+    }
+  }
+  // The defaults: red at night had a tenth of green's luminance before.
+  const red = R.look({ nightColour: '#822222' }, true);
+  assert.ok(red.lift > 0, 'red is drawn lighter to reach half');
+});
+
+test('luminance: the sRGB relative luminance (WCAG), against reference values', () => {
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) < 5e-4, `${what}: ${a} for ${b}`);
+  near(R.luminance(0, 100, 50), 0.2126, 'pure red');
+  near(R.luminance(120, 100, 50), 0.7152, 'pure green');
+  near(R.luminance(240, 100, 50), 0.0722, 'pure blue');
+  near(R.luminance(0, 0, 100), 1, 'white');
+  near(R.luminance(0, 0, 0), 0, 'black');
+  // Mid grey: linearised, not 0.5.
+  near(R.luminance(0, 0, 50), 0.2140, 'grey 50 %');
+  // The default night colour, #822222, worked from its sRGB bytes outside this code.
+  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const ref = 0.2126 * lin(0x82) + 0.7152 * lin(0x22) + 0.0722 * lin(0x22);
+  const [h, sat] = R.colourOf({ colour: 'Custom', customColour: '#822222' });
+  near(R.luminance(h, sat, (0x82 + 0x22) / 2 / 255 * 100), ref, '#822222');
+});

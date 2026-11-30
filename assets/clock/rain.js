@@ -103,6 +103,82 @@
 
   var SPEEDS = { calm: 0.55, normal: 1, fast: 1.7 };
 
+  // A value from a table by one of the table's own names, else the fallback:
+  // the fragment can carry any string, `constructor` included.
+  function own(table, name, fallback) {
+    return Object.prototype.hasOwnProperty.call(table, name) ? table[name] : fallback;
+  }
+
+  // The speed factor for the setting's name, Normal for anything else.
+  function speedOf(options) { return own(SPEEDS, String(options.speed || 'Normal').toLowerCase(), 1); }
+
+  // The colour as a hue and a saturation: three presets, or a chosen colour,
+  // taken only as #RRGGBB.
+  var PRESETS = { Green: [145, 75], Amber: [36, 90], Ice: [195, 70] };
+  function hueSat(hex) {
+    var r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+    if (d === 0) return [0, 0];
+    var h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    var s = d / (1 - Math.abs(2 * l - 1));
+    return [Math.round((h * 60 + 360) % 360), Math.round(Math.min(1, s) * 100)];
+  }
+  function colourOf(options) {
+    return options.colour === 'Custom' && typeof options.customColour === 'string' && /^#[0-9a-fA-F]{6}$/.test(options.customColour)
+      ? hueSat(options.customColour) : own(PRESETS, options.colour, PRESETS.Green);
+  }
+
+  // The relative luminance (sRGB) of hsl(h, s %, l %), 0 to 1.
+  function luminance(h, s, l) {
+    s /= 100; l /= 100;
+    var a = s * Math.min(l, 1 - l);
+    function channel(n) {
+      var k = (n + h / 30) % 12;
+      var v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
+  }
+
+  // At night the rain is half as bright as by day: half the day rain's
+  // luminance, whatever the two colours. Red has far less luminance than
+  // green at the same lightness, so a flat dim of the alpha left the night
+  // rain at a tenth of the day's, black on a dimmed screen. The night colour
+  // is drawn lighter (lift, in lightness points) until it reaches half, and
+  // dimmed (dim, 0 to 1) only past it. Measured at the trail's middle (MID_L).
+  var NIGHT_SHARE = 0.5, MID_L = 39, MAX_LIFT = 35;
+  function nightLook(day, night) {
+    var target = NIGHT_SHARE * luminance(day[0], day[1], MID_L);
+    var lo = 0, hi = MAX_LIFT;
+    if (luminance(night[0], night[1], MID_L) < target) {
+      for (var i = 0; i < 20; i++) {
+        var mid = (lo + hi) / 2;
+        if (luminance(night[0], night[1], MID_L + mid) < target) lo = mid; else hi = mid;
+      }
+      lo = hi;
+    }
+    var lift = Math.round(lo);
+    var reached = luminance(night[0], night[1], MID_L + lift);
+    return { lift: lift, dim: reached > target ? target / reached : 1 };
+  }
+
+  // The rain's look by day or at night: a hue and saturation, how much
+  // lighter and how dimmed the rain is drawn (the lit time keeps its full
+  // brightness, so it stays readable) and its speed. At night: the night
+  // colour, at half the day rain's luminance (nightLook), Calm.
+  function look(options, night) {
+    var day = colourOf(options);
+    if (!night) return { hue: day[0], sat: day[1], lift: 0, dim: 1, speed: speedOf(options) };
+    var c = colourOf({ colour: 'Custom', customColour: options.nightColour });
+    var n = nightLook(day, c);
+    return { hue: c[0], sat: c[1], lift: n.lift, dim: n.dim, speed: SPEEDS.calm };
+  }
+
+  // How far the switch between day and night has gone, 0 to 1, after ms of
+  // a fade of FADE_MS; at once when motion is reduced.
+  var FADE_MS = 3000;
+  function fadeProgress(ms, reduced) { return reduced ? 1 : Math.max(0, Math.min(1, ms / FADE_MS)); }
+
   // Advance the rain by dt seconds. speed is a factor (SPEEDS, times 0.4 for
   // reduced motion); mask is the stencil, or null for rain only.
   //   - A stencil cell lights when a stream's trail passes through it, then
@@ -169,9 +245,10 @@
   }
 
   var api = {
-    FONT: FONT, KANA: KANA, DIGITS: DIGITS, SPEEDS: SPEEDS, RATES: RATES, MISSING: MISSING,
+    FONT: FONT, KANA: KANA, DIGITS: DIGITS, SPEEDS: SPEEDS, PRESETS: PRESETS, RATES: RATES, MISSING: MISSING,
     pool: pool, timeText: timeText, stencil: stencil, drift: drift, create: create, step: step,
-    trail: trail, adaptRate: adaptRate, kanaDraws: kanaDraws
+    trail: trail, adaptRate: adaptRate, kanaDraws: kanaDraws, speedOf: speedOf, colourOf: colourOf,
+    look: look, fadeProgress: fadeProgress, luminance: luminance, NIGHT_SHARE: NIGHT_SHARE, MID_L: MID_L, FADE_MS: FADE_MS
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Rain = api;

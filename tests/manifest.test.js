@@ -14,7 +14,7 @@ test('the manifest names the plugin, its entry class and its screensaver', () =>
   assert.strictEqual(manifest.id, 'digital-rain-clock');
   assert.strictEqual(manifest.name, 'Digital Rain Clock');
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
-  assert.deepStrictEqual(manifest.capabilities, ['screensaver']);
+  assert.deepStrictEqual(manifest.capabilities, ['host.read', 'screensaver']);
   const entry = path.join(root, 'src', ...manifest.entryClass.split('.')) + '.java';
   assert.ok(fs.existsSync(entry), `${manifest.entryClass} has a source file`);
   assert.ok(fs.existsSync(path.join(root, 'assets', 'clock', 'index.html')), 'the renderer page is packaged');
@@ -31,7 +31,12 @@ test('the icon is a 256 by 256 PNG of at most 256 KB under assets/, with its SVG
 
 test('the settings: what the page reads, with the defaults the design chose', () => {
   const byKey = Object.fromEntries(manifest.settings.map((s) => [s.key, s]));
-  assert.deepStrictEqual(Object.keys(byKey), ['time', 'colour', 'customColour', 'speed', 'glyphs', 'clock', 'drift']);
+  assert.deepStrictEqual(Object.keys(byKey), ['time', 'colour', 'customColour', 'speed', 'glyphs', 'clock', 'drift',
+    'nightMode', 'nightBy', 'nightLux', 'nightFrom', 'nightTo', 'nightColour']);
+  assert.strictEqual(byKey.nightMode.default, true);
+  assert.strictEqual(byKey.nightColour.default, '#822222');
+  assert.strictEqual(byKey.nightLux.default, 5);
+  assert.deepStrictEqual([byKey.nightFrom.default, byKey.nightTo.default], ['22:00', '07:00']);
   assert.deepStrictEqual(byKey.colour.options, ['Green', 'Amber', 'Ice', 'Custom']);
   assert.strictEqual(byKey.customColour.type, 'color');
   assert.strictEqual(byKey.customColour.default, '#3DDC84');

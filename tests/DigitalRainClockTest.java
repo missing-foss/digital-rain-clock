@@ -18,14 +18,21 @@ public final class DigitalRainClockTest {
         public void log(String message) {}
     }
 
+    /** No settings but Night mode off: night has its own test (NightTest), with a clock of its own. */
+    static Map<String, Object> dayOnly() {
+        Map<String, Object> s = new HashMap<>();
+        s.put("nightMode", false);
+        return s;
+    }
+
     public static void main(String[] args) throws Exception {
         Host host = new Host();
         DigitalRainClockPlugin plugin = new DigitalRainClockPlugin();
-        plugin.start(host, new HashMap<>());
+        plugin.start(host, dayOnly());
         assert host.publications == 1 : "published at start";
         assert "digital_rain_clock".equals(host.key) && "Digital Rain Clock".equals(host.title) && "clock/index.html".equals(host.entry);
 
-        plugin.configure(new HashMap<>());
+        plugin.configure(dayOnly());
         assert host.publications == 1 : "unchanged settings do not recreate the page";
 
         // The defaults: the time in the rain, green, normal speed, katakana, 24-hour, drift.
@@ -34,7 +41,7 @@ public final class DigitalRainClockTest {
         assert "Katakana and digits".equals(host.options.get("glyphs")) && "24-hour".equals(host.options.get("clock"));
         assert Boolean.TRUE.equals(host.options.get("drift"));
 
-        Map<String, Object> s = new HashMap<>();
+        Map<String, Object> s = dayOnly();
         s.put("time", "Rain only");
         s.put("colour", "Custom");
         s.put("customColour", "#AA3311");
@@ -65,7 +72,7 @@ public final class DigitalRainClockTest {
 
         int before = host.publications;
         plugin.stop();
-        plugin.configure(new HashMap<>());
+        plugin.configure(dayOnly());
         assert host.publications == before : "nothing is published after stop";
         System.out.println("DigitalRainClockTest: ok");
     }

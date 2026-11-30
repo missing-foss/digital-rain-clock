@@ -25,7 +25,7 @@ All at 22:47, with Slow drift off; every other setting at its default. Regenerat
 
 ## Requirements
 
-Android 7.0 or newer, on any device where Kiosk Satellite can show a screensaver. (An Echo Dot running Kiosk Satellite has no screen, so no screensaver.) Kiosk Satellite 2026.10.23 or newer.
+Android 7.0 or newer, on any device where Kiosk Satellite can show a screensaver. (An Echo Dot running Kiosk Satellite has no screen, so no screensaver.) Kiosk Satellite 2026.11.6 or newer.
 
 ## Settings
 
@@ -37,6 +37,13 @@ Under **Plugin Manager → Digital Rain Clock**:
 - **Glyphs**: katakana and digits, or digits only. A device whose fonts lack the katakana gets digits only by itself, rather than empty boxes;
 - **Clock**: 24-hour, or 12-hour (no AM/PM);
 - **Slow drift**: moves the time by a cell each minute, so it never sits on the same spot for long.
+
+Under **Night**:
+
+- **Night mode**, on by default: at night the rain takes the **Night: colour** (#822222 by default), half as bright and at Calm speed, while the time keeps its brightness. The corner widgets and At a Glance row take the same colour. Day and night cross-fade over three seconds;
+- **Decide by**: **Light sensor** (night at or below **Dark below**, 5 lux by default, and day again above it by a quarter, as the stock Clock does) or **Time window** (**From** 22:00 **To** 07:00 by default). A tablet without a light sensor uses the time window.
+
+Kiosk Satellite's own Night mode belongs to its Clock screensaver alone, by design: it isn't reported to plugin screensavers, so **Decide by** is what decides.
 
 Choose **Digital Rain Clock** under **Screensaver → Screensaver mode**. The glyphs come from the system's fonts; nothing is shipped. The rain is drawn from glyphs prepared once, at 30 frames a second, falling to 20 or 15 by itself on a device that can't keep up, and climbing back when it can.
 
@@ -62,7 +69,7 @@ For testing, build the ZIP (below) and use **Plugin Manager → Developer Tools 
 
 ## Data
 
-Digital Rain Clock sends no data anywhere: it reads only its own files and makes no network request.
+Digital Rain Clock sends no data anywhere and makes no network request. Besides its own files, it reads the light sensor and which screensaver is on screen, for Night mode; that is why it asks for the **host.read** permission. It reads nothing else through it.
 
 ## Develop
 
